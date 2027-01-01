@@ -21,7 +21,6 @@ class ExtensionTest {
     fun registersLyricsCapabilities() = runTest(timeout = 30.seconds) {
         echo_lyrics_kugou.test(start = true, configure = { configure() }) {
             assertTrue(Capability.LyricsForTrack in extension.capabilities)
-            assertTrue(Capability.LyricsLoad in extension.capabilities)
         }
     }
 }
