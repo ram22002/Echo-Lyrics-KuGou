@@ -30,6 +30,6 @@ class KuGouParseTest {
     @Test
     fun codecRoundTrip() {
         val text = "krc-payload"
-        assertEquals(text, String(Codec.base64(Codec.encode(text.toByteArray())), Charsets.UTF_8))
+        assertEquals(text, Codec.base64(Codec.encode(text.encodeToByteArray())).decodeToString())
     }
 }

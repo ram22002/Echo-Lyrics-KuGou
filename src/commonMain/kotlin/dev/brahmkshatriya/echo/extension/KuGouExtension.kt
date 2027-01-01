@@ -16,9 +16,9 @@ val echo_lyrics_kugou = extension {
         summary = "Use KRC syllable timings when the payload has them.",
     )
     val lyricsSettings = LyricsSettings(
-        strings = mapOf(),
+        strings = emptyMap(),
         booleans = mapOf(KuGouSource.KEY_PREFER_WORD to { preferWord.value }),
-        ints = mapOf(),
+        ints = emptyMap(),
     )
     val source: LyricsSource = KuGouSource()
 
