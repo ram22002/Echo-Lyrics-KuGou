@@ -13,7 +13,7 @@ class ExtensionTest {
         id = "echo_lyrics_kugou"
         packageId = "dev.brahmkshatriya.echo.extension.echo_lyrics_kugou"
         name = "KuGou Music"
-        version = "1.1.0"
+        version = "1.1.1"
         permissions { http("mobiles.kugou.com", "lyrics.kugou.com") }
     }
 

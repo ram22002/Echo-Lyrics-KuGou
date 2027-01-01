@@ -46,7 +46,7 @@ internal class KuGouSource : LyricsSource {
                     candidates += Lyrics(
                         id = "kugou:$id",
                         title = item.str("song") ?: candidate.title,
-                        subtitle = (item.str("singer") ?: candidate.artist) + " • KuGou",
+                        subtitle = (item.str("singer") ?: candidate.artist) + " • Word-synced",
                         content = null,
                         extras = mapOf("id" to id, "accesskey" to accessKey),
                     )
