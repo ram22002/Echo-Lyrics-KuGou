@@ -1,10 +1,8 @@
 package dev.brahmkshatriya.echo.extension
 
-import dev.brahmkshatriya.echo.common.models.Lyrics
-import dev.brahmkshatriya.echo.common.models.Track
-import dev.brahmkshatriya.echo.common.settings.Setting
-import dev.brahmkshatriya.echo.common.settings.SettingSwitch
-import dev.brahmkshatriya.echo.common.settings.Settings
+import dev.brahmkshatriya.echo.models.Lyrics
+import io.ktor.client.HttpClient
+import dev.brahmkshatriya.echo.models.Track
 
 /**
  * KuGou. Song search gives a file hash, the lyrics search gives an id/accesskey pair, and the
@@ -15,12 +13,12 @@ internal class KuGouSource : LyricsSource {
 
     private val throttle = Throttle(400)
 
-    override suspend fun search(track: Track, settings: Settings?): List<Lyrics> {
+    override suspend fun search(http: HttpClient, track: Track, settings: LyricsSettings?): List<Lyrics> {
         val query = track.query()
         if (query.title.isBlank() || query.artist.isBlank()) return emptyList()
         throttle.await()
         val keyword = query.artist + " " + track.title
-        val text = Http.get(SONG_SEARCH_URL + "&keyword=" + Http.encode(keyword))
+        val text = Http.get(http, SONG_SEARCH_URL + "&keyword=" + Http.encode(keyword))
         val songs = Http.json(text).obj()?.obj("data")?.arr("info").objects()
         val best = songs
             .mapNotNull { song ->
@@ -39,7 +37,7 @@ internal class KuGouSource : LyricsSource {
         for ((hash, candidate, _) in best) {
             runCatching {
                 throttle.await()
-                Http.get(LYRIC_SEARCH_URL + Http.encode(hash))
+                Http.get(http, LYRIC_SEARCH_URL + Http.encode(hash))
             }.onSuccess { body ->
                 val list = Http.json(body).obj()?.arr("candidates").objects()
                 list.take(MAX_CANDIDATES).forEach { item ->
@@ -49,7 +47,7 @@ internal class KuGouSource : LyricsSource {
                         id = "kugou:$id",
                         title = item.str("song") ?: candidate.title,
                         subtitle = (item.str("singer") ?: candidate.artist) + " • KuGou",
-                        lyrics = null,
+                        content = null,
                         extras = mapOf("id" to id, "accesskey" to accessKey),
                     )
                 }
@@ -58,17 +56,17 @@ internal class KuGouSource : LyricsSource {
         return candidates.distinctBy { it.id }.take(MAX_CANDIDATES)
     }
 
-    override suspend fun load(lyrics: Lyrics, settings: Settings?): Lyrics {
+    override suspend fun load(http: HttpClient, lyrics: Lyrics, settings: LyricsSettings?): Lyrics {
         val id = lyrics.extras["id"] ?: throw LyricsException("KuGou candidate is missing its lyric id")
         val accessKey = lyrics.extras["accesskey"] ?: throw LyricsException("KuGou candidate is missing its access key")
         throttle.await()
         val url = DOWNLOAD_URL + "&id=" + Http.encode(id) + "&accesskey=" + Http.encode(accessKey)
-        val root = Http.json(Http.get(url)).obj() ?: throw LyricsException("Empty KuGou response")
+        val root = Http.json(Http.get(http, url)).obj() ?: throw LyricsException("Empty KuGou response")
         val encoded = root.str("content") ?: throw LyricsException("KuGou returned no lyric content")
         val lines = decode(encoded)
         if (lines.isEmpty()) throw LyricsException("KuGou lyric payload could not be decoded")
         val wordLevel = lines.any { it.words.size > 1 }
-        return lyrics.copy(lyrics = timed(lines, wordLevel))
+        return lyrics.copy(content = timed(lines, wordLevel))
     }
 
     private fun decode(encoded: String): List<Line> {
@@ -81,28 +79,18 @@ internal class KuGouSource : LyricsSource {
                 body[index] = (raw[index + 4].toInt() xor KRC_KEY[index % KRC_KEY.size].toInt()).toByte()
             }
             // The XORed body is a zlib stream; some older payloads are already plain text.
-            for (text in listOfNotNull(inflate(body)?.let { String(it, Charsets.UTF_8) }, String(body, Charsets.UTF_8))) {
+            for (text in listOfNotNull(inflate(body)?.let { it.decodeToString() }, body.decodeToString())) {
                 val krc = parseKrc(text)
                 if (krc.isNotEmpty()) return krc
                 val lrc = Lrc.parse(text)
                 if (lrc.isNotEmpty()) return lrc
             }
         }
-        return Lrc.parse(String(raw, Charsets.UTF_8))
+        return Lrc.parse(raw.decodeToString())
     }
 
     private fun inflate(data: ByteArray): ByteArray? = runCatching {
-        val inflater = java.util.zip.Inflater()
-        inflater.setInput(data)
-        val out = java.io.ByteArrayOutputStream(data.size * 4)
-        val buffer = ByteArray(8 * 1024)
-        while (!inflater.finished()) {
-            val read = inflater.inflate(buffer)
-            if (read == 0) break
-            out.write(buffer, 0, read)
-        }
-        inflater.end()
-        out.toByteArray().takeIf { it.isNotEmpty() }
+        Zlib.inflate(data).takeIf { it.isNotEmpty() }
     }.getOrNull()
 
     companion object {
@@ -117,15 +105,6 @@ internal class KuGouSource : LyricsSource {
         private val KRC_KEY = byteArrayOf(
             64, 71, 97, 119, 94, 50, 116, 71, 81, 54, 49, 45,
             206.toByte(), 210.toByte(), 110, 105,
-        )
-
-        fun settings(): List<Setting> = listOf(
-            SettingSwitch(
-                title = "Prefer word timing",
-                key = KEY_PREFER_WORD,
-                summary = "Use KRC syllable timings when the payload has them.",
-                defaultValue = true,
-            ),
         )
     }
 }
