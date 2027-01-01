@@ -1,82 +1,60 @@
-# KuGou Music lyrics for Echo
+# KuGou Music Lyrics Extension for Echo Compose
 
-> **Status: PASSED.** Endpoint verified on 2026-11-26, unit tests and build green.
+<p align="center">
+  <img src="assets/icon.png" width="96" height="96" alt="KuGou Music Logo" />
+</p>
 
-An independently installable [Echo](https://github.com/brahmkshatriya/echo) lyrics extension.
-One provider per repository, built on Echo's official `LyricsClient` API.
+<p align="center">
+  A KuGou Music lyrics extension for <b>Echo Compose</b> (multiplatform Wasm/WASI <code>.ewasm</code>), powered by <a href="https://github.com/brahmkshatriya/echo"><b>Echo</b></a>.
+</p>
 
-| | |
-|---|---|
-| Extension id | `echo_lyrics_kugou` |
-| Extension class | `dev.brahmkshatriya.echo.extension.KuGouExtension` |
-| Echo type | `lyrics` |
-| Repository | https://github.com/ram22002/Echo-Lyrics-KuGou |
-| Licence | GPL-3.0 (see `LICENSE`, `NOTICE`) |
+<p align="center">
+  <a href="https://github.com/ram22002/Echo-Lyrics-KuGou/releases/latest"><img src="https://img.shields.io/github/v/release/ram22002/Echo-Lyrics-KuGou?color=red&label=Release" alt="Latest Release"></a>
+  <a href="https://github.com/ram22002/Echo-Lyrics-KuGou/actions/workflows/build.yml"><img src="https://img.shields.io/github/actions/workflow/status/ram22002/Echo-Lyrics-KuGou/build.yml?branch=main&label=Build" alt="Build Status"></a>
+  <a href="https://github.com/brahmkshatriya/echo"><img src="https://img.shields.io/badge/Echo-Compose%20Wasm-blue" alt="Echo Compose Extension"></a>
+</p>
 
-## What it does
+---
 
-KuGou lyrics with KRC word timing and LRC fallback.
+## ✨ Features
 
-It returns candidate lyrics for the playing track, then loads the selected candidate as
-Echo's `Lyrics.Timed`, `Lyrics.WordByWord` or `Lyrics.Simple`. Playback is never touched:
-the extension only supplies timestamps, Echo handles seeking and the player.
+- **🎤 KuGou Music Lyrics**: KuGou lyrics with KRC word timing and LRC fallback.
+- **⏱️ Lyrics Format**: Word-synced, line-synced, and plain lyrics, with lyric type shown directly in the candidate subtitle.
+- **🔒 Sandboxed Wasm/WASI**: Runs across Android, Desktop, iOS, and Web with allowlisted HTTP hosts (`mobiles.kugou.com`, `lyrics.kugou.com`).
 
-## Upstream API
+---
 
-| Method | Endpoint | Parameters | Auth | Audit result |
-|---|---|---|---|---|
-| GET | https://mobiles.kugou.com/api/v3/search/song | keyword, pagesize | none | 200 |
-| GET | https://lyrics.kugou.com/search | hash | none | 200 |
-| GET | https://lyrics.kugou.com/download | id, accesskey, fmt=krc | none | 200 |
+## 📥 Installation
 
-No endpoint is invented. Every request in `KuGouSource.kt` matches the
-upstream behaviour recorded in the project audit
-(`docs/lyrics/PROVIDER_COMPATIBILITY_MATRIX.md`).
+### Option 1: Install from Release
 
-## Install
+1. Install **Echo Compose** (minimum extension version `0.1.0`).
+2. Go to the **[Latest Release](https://github.com/ram22002/Echo-Lyrics-KuGou/releases/latest)** page.
+3. Download the `.ewasm` package (`echo_lyrics_kugou-<version>.ewasm`).
+4. Open or import the downloaded `.ewasm` file in **Echo Compose**.
 
-1. Download the `.eapk` from this repository's Releases.
-2. In Echo: **Settings → Extensions → Install** and pick the file.
-3. Open a track, open lyrics, and select **KuGou Music** as the source.
+### Option 2: Auto-Update Store URL
 
-Echo keeps one entry per lyrics extension, with its own enable switch and its position in
-the extension list. That is the provider list; one repository cannot add entries for the
-others.
+Add the lyrics extension store in **Echo Compose → Settings → Extensions → Add extension**:
 
-## Build
-
-```bash
-./gradlew :ext:test        # unit tests (offline)
-./gradlew :ext:shadowJar   # the extension plugin jar
-./gradlew :app:assembleDebug   # the .eapk (needs the Android SDK)
+```text
+https://raw.githubusercontent.com/ram22002/echo-extensions/main/echo_extensions.json
 ```
 
-Version metadata is derived from git: `version_code` is the commit count and `version` is
-`v<short hash>`, exactly like the official template.
+---
 
-## Test
+## ⚙️ Settings
 
-* `./gradlew :ext:test` runs parser, matching and codec tests with fixtures only.
-* `./gradlew :ext:test -Decho.live=1` additionally runs `LiveApiTest`, which performs a
-  real request. It is skipped by default so CI stays deterministic and the upstream is not
-  polled on every push.
+Inside Echo Compose's extension settings for **KuGou Music**:
 
-## Settings
-
-All settings are optional unless stated. Values live in Echo's per-extension store;
-no credential is ever bundled with the extension.
-
-| Setting | Meaning | Default |
+| Setting | Description | Default |
 |---|---|---|
-| Prefer word timing | use KRC syllables when available | on |
+| **Prefer word timing** | Use KRC syllable timings when the payload has them. | `true` |
 
-## Limitations
+---
 
-* Echo has no field for translations or romanization; when a provider offers them they are merged into the line text behind a setting, or exposed in `Lyrics.extras`.
-* Echo stores one lyrics source per track. Automatic fallback between two installed lyrics extensions is decided by Echo, not by this extension.
+## 🙏 Credits & Acknowledgments
 
-## Notes
-
-Written in Kotlin for Echo's extension API. The upstream service is not affiliated with
-this project; usage is subject to that service's terms and nothing here bypasses
-authentication, payment or DRM.
+- **[Echo](https://github.com/brahmkshatriya/echo)** by [Brahmkshatriya](https://github.com/brahmkshatriya)
+- **KuGou Music** upstream lyrics service (not affiliated).
+- Licensed under **GPL-3.0** (see `LICENSE` and `NOTICE`).
